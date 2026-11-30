@@ -13,20 +13,29 @@ mise run fix      # apply formatting and safe lint fixes
 
 ## Controls
 
-| Input           | Action                                                      |
-| --------------- | ----------------------------------------------------------- |
-| A / D           | walk, or pump your swing                                    |
-| Mouse + click   | aim and fire the bolt (dotted preview shows where it lands) |
-| W / S           | reel in / let out rope                                      |
-| Space           | jump; let go while swinging                                 |
-| Right-click / E | let go                                                      |
-| R               | restart chamber                                             |
-| 1–5             | jump to a chamber                                           |
+| Input           | Action                                                        |
+| --------------- | ------------------------------------------------------------- |
+| A / D           | walk, or pump your swing                                      |
+| Mouse + click   | aim and fire the bolt (dotted preview shows where it lands)   |
+| W / S           | reel in / let out rope                                        |
+| Space           | jump; let go whenever you're tethered                         |
+| Right-click / E | let go (Ctrl-click works too; so does clicking with no bolts) |
+| R               | restart chamber                                               |
+| Esc             | back to the home screen                                       |
+
+**Debug level select:** on the home screen, press **D** to open a hidden chamber picker. Click a chamber, or type its number and press Enter. Debug runs show a badge and don't touch saved progress.
 
 ## Code layout
 
 - `src/game.ts`: all rules and physics (tile collision, rope constraint, bolts, crates, runes). No three.js, so it runs headless in tests.
-- `src/levels.ts`: ASCII level maps and the tile legend. Add a level by appending to `LEVELS`.
+- `src/levels.ts`: the 15 ASCII level maps and the tile legend (wood, rotten wood, crates, plates, rune targets, gates, inverted gates).
+- `src/solutions.ts` + `src/solve.ts`: a winning line for every level, replayed against the real physics by `src/solutions.test.ts`. The solver searches aims (using the same shot preview the player sees) and swing timings, so if a tweak makes a level impossible, `mise run check` fails and names the step that broke.
 - `src/render.ts`: three.js scene: procedural ruin textures, moss, vines, sun shafts, parallax backdrop.
-- `src/main.ts`: fixed-timestep loop, input, HUD.
+- `src/main.ts`: home screen, debug picker, fixed-timestep loop, input, HUD.
 - `src/audio.ts`: synthesized sound effects.
+
+## Adding a level
+
+1. Append a map to `LEVELS` in `src/levels.ts`.
+2. Add its solution to `SOLUTIONS` in `src/solutions.ts` (steps like `walk`, `swingsFrom`, `shootTarget`, `pullCrate`, `pushCrate`).
+3. Run `mise run check`: the level ships only once the solver beats it.

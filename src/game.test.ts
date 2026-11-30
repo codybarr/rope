@@ -107,3 +107,33 @@ describe("runes", () => {
     expect(g2.isSolid(6, 1)).toBe(false);
   });
 });
+
+describe("letting go", () => {
+  // Player standing on the floor, tethered to a crate.
+  const tethered = (shots?: number) => {
+    // prettier-ignore
+    const g = new Game({ name: "t", hint: "", shots, map: [
+      "#............#",
+      "#.P.......C..#",
+      "##############",
+    ] });
+    g.fire(10.5, 1.45);
+    run(g, 0.4);
+    expect(g.bolt?.state).toBe("stuck");
+    expect(g.player.grounded).toBe(true);
+    return g;
+  };
+
+  test("Space lets go even while standing on the ground", () => {
+    const g = tethered();
+    run(g, 1 / 120, { jump: true });
+    expect(g.roped).toBe(false);
+  });
+
+  test("clicking with no bolts left lets go instead of doing nothing", () => {
+    const g = tethered(1);
+    expect(g.shotsLeft).toBe(0);
+    g.fire(10.5, 1.45);
+    expect(g.roped).toBe(false);
+  });
+});

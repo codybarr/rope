@@ -615,12 +615,19 @@ export class Renderer {
     this.world.add(grp);
 
     // A rune crystal set into the wall at the gate's end shows its channel.
+    // Inverted gates (closed while the rune is lit) get a hollow, wireframe crystal.
     let crystal: THREE.MeshStandardMaterial | null = null;
     const isEnd = horizontal ? !same(-1, 0) : !same(0, 1);
     if (isEnd) {
       const color = CHANNEL_COLORS[t.ch]!;
-      crystal = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1, roughness: 0.3 });
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), crystal);
+      crystal = new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 1,
+        roughness: 0.3,
+        wireframe: t.inv,
+      });
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(t.inv ? 0.17 : 0.14, 0), crystal);
       m.scale.y = 1.5;
       if (horizontal) m.position.set(x - 0.05, y + 0.5, 0.82);
       else m.position.set(x + 0.5, y + 1.05, 0.82);
@@ -914,7 +921,8 @@ export class Renderer {
 
   // ---------------------------------------------------------------- per frame
 
-  update(g: Game, dt: number, aim: { x: number; y: number }) {
+  update(g: Game, dt: number, aim: { x: number; y: number }, opts: { cursor?: boolean } = {}) {
+    const cursor = opts.cursor !== false;
     this.time += dt;
     const t = this.time;
     const p = g.player;
@@ -961,7 +969,7 @@ export class Renderer {
     } else this.rope.visible = false;
 
     // Aim preview.
-    const showAim = g.status === "playing" && g.shotsLeft > 0 && b?.state !== "flying";
+    const showAim = cursor && g.status === "playing" && g.shotsLeft > 0 && b?.state !== "flying";
     let reticleColor = 0xffffff;
     if (showAim) {
       const pr = g.predictShot(aim.x, aim.y);
@@ -978,7 +986,7 @@ export class Renderer {
       const m = new THREE.Matrix4();
       let n = 0;
       const total = pr.points.length / 2;
-      for (let i = 3; i < total && n < 90; i += 2) {
+      for (let i = 6; i < total && n < 90; i += 4) {
         const s = 1 - (i / total) * 0.5;
         m.makeScale(s, s, s).setPosition(pr.points[i * 2]!, pr.points[i * 2 + 1]!, 0.3);
         this.aimDots.setMatrixAt(n++, m);
@@ -987,14 +995,19 @@ export class Renderer {
       this.aimDots.instanceMatrix.needsUpdate = true;
     } else this.aimDots.count = 0;
     (this.reticle.material as THREE.MeshBasicMaterial).color.setHex(reticleColor);
+    this.reticle.visible = cursor;
     this.reticle.position.set(aim.x, aim.y, 0.9);
     this.reticle.rotation.z = t * 0.8;
 
     // Mechanisms.
     for (const gt of this.gates) {
       gt.anim = THREE.MathUtils.lerp(gt.anim, gt.tile.on ? 1 : 0, 1 - Math.exp(-dt * 7));
-      gt.pivot.scale.y = 1 - 0.9 * gt.anim;
-      if (gt.crystal) gt.crystal.emissiveIntensity = 0.6 + gt.anim * 2.4 + Math.sin(t * 3) * 0.2;
+      // Bars retract into the wall; hide them once fully open so tall gates don't leave stripes.
+      gt.pivot.scale.y = Math.max(0.001, 1 - gt.anim);
+      gt.pivot.visible = gt.anim < 0.97;
+      // Crystals glow with their rune, whichever way the gate responds to it.
+      const lit = g.channelActive(gt.tile.ch);
+      if (gt.crystal) gt.crystal.emissiveIntensity = (lit ? 3 : 0.6) + Math.sin(t * 3) * 0.2;
     }
     for (const pl of this.plates) {
       pl.anim = THREE.MathUtils.lerp(pl.anim, pl.tile.on ? 1 : 0, 1 - Math.exp(-dt * 12));

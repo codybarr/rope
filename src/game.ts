@@ -21,6 +21,9 @@ export const T = {
 
 const EPS = 1e-4;
 
+/** Fixed simulation step. The aim preview must use the same one, or it lies. */
+export const STEP = 1 / 120;
+
 export type TileKind = "empty" | "stone" | "wood" | "rotten" | "thorns" | "plate" | "gate" | "target" | "exit";
 
 export interface Tile {
@@ -31,6 +34,8 @@ export interface Tile {
   crumble: number;
   /** Gate: currently open. Plate: currently pressed. */
   on: boolean;
+  /** Gate: inverted, so it closes while its channel is active. */
+  inv: boolean;
 }
 
 export interface Body {
@@ -90,6 +95,18 @@ export interface Input {
 
 export type ShotResult = "hook" | "target" | "miss" | "range";
 
+export interface ShotPrediction {
+  /** Flight path as flat [x0, y0, x1, y1, ...]. */
+  points: number[];
+  result: ShotResult;
+  /** Rune channel, when the shot hits a target. */
+  ch: number;
+  /** The tile the bolt would hit, if any. */
+  tile?: [number, number];
+  /** The crate the bolt would hit, if any. */
+  crate?: number;
+}
+
 type BoltHit = { kind: "crate"; crate: Crate } | { kind: "tile"; tx: number; ty: number; tile: Tile | null };
 
 interface Pos {
@@ -145,7 +162,7 @@ export class Game {
       const line: Tile[] = [];
       for (let x = 0; x < this.w; x++) {
         const c = row[x] ?? ".";
-        const t: Tile = { kind: "empty", ch: 0, crumble: -1, on: false };
+        const t: Tile = { kind: "empty", ch: 0, crumble: -1, on: false, inv: false };
         const pos = { x, y, t };
         if (c === "#") t.kind = "stone";
         else if (c === "W") t.kind = "wood";
@@ -174,9 +191,11 @@ export class Game {
           t.kind = "plate";
           t.ch = "abc".indexOf(c);
           this.plateTiles.push(pos);
-        } else if ("xyz".includes(c)) {
+        } else if ("xyzXYZ".includes(c)) {
           t.kind = "gate";
-          t.ch = "xyz".indexOf(c);
+          t.ch = "xyz".indexOf(c.toLowerCase());
+          t.inv = c !== c.toLowerCase();
+          t.on = t.inv;
           this.gateTiles.push(pos);
         } else if ("qrs".includes(c)) {
           t.kind = "target";
@@ -215,6 +234,11 @@ export class Game {
     return this.plates[ch]! || this.toggles[ch]!;
   }
 
+  /** An independent copy of the whole game state, for search and replays. */
+  clone(): Game {
+    return Object.setPrototypeOf(structuredClone(this), Game.prototype);
+  }
+
   get roped() {
     return this.bolt?.state === "stuck";
   }
@@ -237,7 +261,8 @@ export class Game {
     if (input.release) this.release();
     if (input.fire) this.fire(input.aimX, input.aimY);
     if (input.jump) {
-      if (this.roped && !p.grounded) this.release();
+      // While tethered, Space always lets go (on the ground too); otherwise it jumps.
+      if (this.roped) this.release();
       else if (p.grounded) {
         p.vy = T.jumpSpeed;
         p.grounded = false;
@@ -254,6 +279,8 @@ export class Game {
   }
 
   fire(aimX: number, aimY: number) {
+    // Out of bolts, a click still lets go of the rope, so you're never stuck tethered.
+    if (this.shotsLeft <= 0 && this.roped) return this.release();
     if (this.shotsLeft <= 0 || this.bolt?.state === "flying") return;
     const m = this.muzzle(aimX, aimY);
     this.bolt = {
@@ -298,20 +325,21 @@ export class Game {
   }
 
   /** Simulate a shot without side effects, for the aim preview. */
-  predictShot(aimX: number, aimY: number): { points: number[]; result: ShotResult; ch: number } {
+  predictShot(aimX: number, aimY: number): ShotPrediction {
     const m = this.muzzle(aimX, aimY);
     const s = { x: m.x, y: m.y, vx: m.ux * T.boltSpeed, vy: m.uy * T.boltSpeed };
     const points = [s.x, s.y];
-    for (let i = 0; i < 240; i++) {
-      const res = this.advanceBolt(s, 1 / 60);
+    for (let i = 0; i < 4 / STEP; i++) {
+      const res = this.advanceBolt(s, STEP);
       points.push(s.x, s.y);
       if (res === "range") return { points, result: "range", ch: 0 };
       if (res) {
-        if (res.kind === "crate") return { points, result: "hook", ch: 0 };
+        if (res.kind === "crate") return { points, result: "hook", ch: 0, crate: res.crate.id };
         const k = res.tile?.kind;
-        if (k === "wood" || k === "rotten") return { points, result: "hook", ch: 0 };
-        if (k === "target") return { points, result: "target", ch: res.tile!.ch };
-        return { points, result: "miss", ch: 0 };
+        const tile: [number, number] = [res.tx, res.ty];
+        if (k === "wood" || k === "rotten") return { points, result: "hook", ch: 0, tile };
+        if (k === "target") return { points, result: "target", ch: res.tile!.ch, tile };
+        return { points, result: "miss", ch: 0, tile };
       }
     }
     return { points, result: "range", ch: 0 };
@@ -573,7 +601,7 @@ export class Game {
     this.plates = pressed;
 
     for (const g of this.gateTiles) {
-      if (this.channelActive(g.t.ch)) g.t.on = true;
+      if (this.channelActive(g.t.ch) !== g.t.inv) g.t.on = true;
       else if (g.t.on && !bodies.some((b) => overlapsRect(b, g.x, g.y, 1, 1))) g.t.on = false;
     }
   }

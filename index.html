@@ -24,7 +24,10 @@
         <span id="lvl-num">I</span>
         <span id="lvl-name"></span>
       </div>
-      <div id="shots"></div>
+      <div class="hud-right">
+        <span id="debug-badge" hidden>Debug</span>
+        <div id="shots"></div>
+      </div>
     </header>
 
     <p id="hint"></p>
@@ -33,15 +36,49 @@
       <span><kbd>A</kbd><kbd>D</kbd> move / swing</span>
       <span><kbd>Click</kbd> fire</span>
       <span><kbd>W</kbd><kbd>S</kbd> reel</span>
-      <span><kbd>Space</kbd> jump / let go</span>
+      <span><kbd>Space</kbd> jump</span>
+      <span><kbd>Space</kbd> / <kbd>Right-click</kbd> let go</span>
       <span><kbd>R</kbd> restart</span>
-      <span><kbd>1</kbd>–<kbd>5</kbd> level</span>
+      <span><kbd>Esc</kbd> menu</span>
     </footer>
 
     <div id="overlay">
       <h1 id="overlay-title">Chamber cleared</h1>
       <p id="overlay-sub"></p>
     </div>
+
+    <main id="home" hidden>
+      <div class="home-card">
+        <p class="eyebrow">A grappling-crossbow puzzle</p>
+        <h1 class="logo">Tether Ruins</h1>
+        <p class="tagline">Fifteen overgrown chambers. One bolt that only bites wood.</p>
+        <div class="actions">
+          <button id="continue" type="button" class="primary">Play</button>
+          <button id="new-game" type="button" class="secondary" hidden>New game</button>
+        </div>
+        <ul class="controls">
+          <li><kbd>A</kbd><kbd>D</kbd> move &amp; swing</li>
+          <li><kbd>Click</kbd> fire</li>
+          <li><kbd>W</kbd><kbd>S</kbd> reel</li>
+          <li><kbd>Space</kbd> jump</li>
+          <li><kbd>Space</kbd> / <kbd>Right-click</kbd> let go</li>
+          <li><kbd>R</kbd> restart</li>
+          <li><kbd>Esc</kbd> menu</li>
+        </ul>
+      </div>
+
+      <section id="debug" hidden aria-label="Debug level select">
+        <header>
+          <h2>Debug · choose a chamber</h2>
+          <p id="debug-entry"></p>
+        </header>
+        <div id="debug-grid"></div>
+        <p class="debug-foot">
+          Click a chamber or type its number and press Enter. <kbd>Esc</kbd> closes. Debug runs don't change your saved
+          progress.
+        </p>
+      </section>
+    </main>
 
     <script type="module" src="./src/main.ts"></script>
   </body>
