@@ -7,11 +7,18 @@
     "dev": "bun --hot index.ts",
     "start": "bun index.ts",
     "test": "bun test",
-    "typecheck": "bun check"
+    "typecheck": "bun check",
+    "build": "bun build ./index.html --outdir dist --minify",
+    "deploy": "alchemy deploy --stage prod",
+    "destroy": "alchemy destroy --stage prod"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/platform-bun": "~4.1.0",
+    "@effect/platform-node": "~4.1.0",
     "@types/bun": "latest",
     "@types/three": "^0.187.0",
+    "alchemy": "2.0.0-beta.87",
     "bun": "1.4.5-canary.20261129.1"
   },
   "peerDependencies": {

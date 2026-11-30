@@ -60,3 +60,13 @@ run = "bun check"
 [tasks.fix]
 description = "Format with bun fmt and apply bun lint's auto-fixes"
 run = ["./node_modules/.bin/bun lint --fix", "bun fmt"]
+
+[tasks.build]
+description = "Bundle the game into dist/"
+depends = ["setup"]
+run = "bun run build"
+
+[tasks.deploy]
+description = "Deploy to rope.codybarr.dev (Cloudflare via Alchemy)"
+depends = ["setup"]
+run = "bun run deploy --yes"
