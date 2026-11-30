@@ -4,7 +4,10 @@ import * as THREE from "three";
 export function rng(seed: number) {
   let s = Math.floor(seed) % 2147483647;
   if (s <= 0) s += 2147483646;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
 }
 
 type Draw = (g: CanvasRenderingContext2D, r: () => number, s: number) => void;
@@ -37,7 +40,10 @@ function grain(g: CanvasRenderingContext2D, r: () => number, y: number, h: numbe
 
 function speckle(g: CanvasRenderingContext2D, r: () => number, s: number, n: number, dark: string, light: string) {
   for (let i = 0; i < n; i++) {
-    g.fillStyle = r() < 0.55 ? dark.replace("A", (0.05 + r() * 0.12).toFixed(2)) : light.replace("A", (0.04 + r() * 0.1).toFixed(2));
+    g.fillStyle =
+      r() < 0.55
+        ? dark.replace("A", (0.05 + r() * 0.12).toFixed(2))
+        : light.replace("A", (0.04 + r() * 0.1).toFixed(2));
     const d = 1 + r() * 2.5;
     g.fillRect(r() * s, r() * s, d, d);
   }
@@ -229,7 +235,7 @@ export const crateTexture = () =>
 export const runeTexture = () =>
   canvasTex(
     128,
-    (g, r, s) => {
+    (g, _r, s) => {
       g.fillStyle = "#3a2716";
       g.fillRect(0, 0, s, s);
       const c = s / 2;

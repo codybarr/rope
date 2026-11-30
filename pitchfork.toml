@@ -1,0 +1,11 @@
+#:schema https://pitchfork.jdx.dev/schema.json
+
+# Game dev server. Start/stop with `mise run start` / `mise run stop`.
+[daemons.web]
+run = "exec bun --hot index.ts"
+mise = true
+port = 4317
+proxy = false
+# Probe the port pitchfork actually assigned (it can differ if 4317 is taken).
+ready_cmd = 'curl -sf -o /dev/null "http://127.0.0.1:$PORT/"'
+stop_signal = { signal = "SIGINT", timeout = "5s" }

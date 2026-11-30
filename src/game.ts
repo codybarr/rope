@@ -21,16 +21,7 @@ export const T = {
 
 const EPS = 1e-4;
 
-export type TileKind =
-  | "empty"
-  | "stone"
-  | "wood"
-  | "rotten"
-  | "thorns"
-  | "plate"
-  | "gate"
-  | "target"
-  | "exit";
+export type TileKind = "empty" | "stone" | "wood" | "rotten" | "thorns" | "plate" | "gate" | "target" | "exit";
 
 export interface Tile {
   kind: TileKind;
@@ -99,9 +90,7 @@ export interface Input {
 
 export type ShotResult = "hook" | "target" | "miss" | "range";
 
-type BoltHit =
-  | { kind: "crate"; crate: Crate }
-  | { kind: "tile"; tx: number; ty: number; tile: Tile | null };
+type BoltHit = { kind: "crate"; crate: Crate } | { kind: "tile"; tx: number; ty: number; tile: Tile | null };
 
 interface Pos {
   x: number;
@@ -110,8 +99,7 @@ interface Pos {
 }
 
 const overlaps = (a: Body, b: Body) =>
-  Math.abs(a.x - b.x) < (a.w + b.w) / 2 - EPS &&
-  Math.abs(a.y - b.y) < (a.h + b.h) / 2 - EPS;
+  Math.abs(a.x - b.x) < (a.w + b.w) / 2 - EPS && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - EPS;
 
 const overlapsRect = (b: Body, x: number, y: number, w: number, h: number) =>
   b.x - b.w / 2 < x + w && b.x + b.w / 2 > x && b.y - b.h / 2 < y + h && b.y + b.h / 2 > y;
@@ -172,7 +160,16 @@ export class Game {
           this.exitTiles.push(pos);
         } else if (c === "P") start = { x: x + 0.5, y: y + 0.45 };
         else if (c === "C") {
-          this.crates.push({ id: this.crates.length, x: x + 0.5, y: y + 0.45, w: 0.9, h: 0.9, vx: 0, vy: 0, grounded: false });
+          this.crates.push({
+            id: this.crates.length,
+            x: x + 0.5,
+            y: y + 0.45,
+            w: 0.9,
+            h: 0.9,
+            vx: 0,
+            vy: 0,
+            grounded: false,
+          });
         } else if ("abc".includes(c)) {
           t.kind = "plate";
           t.ch = "abc".indexOf(c);
@@ -375,7 +372,7 @@ export class Game {
 
   private stepRope(dt: number, input: Input) {
     const b = this.bolt;
-    if (!b || b.state !== "stuck" || !b.anchor) return;
+    if (b?.state !== "stuck" || !b.anchor) return;
     const p = this.player;
     const a = this.anchorPos(b.anchor);
     const dx = p.x - a.x;
@@ -631,7 +628,11 @@ export class Game {
       // Side contact (not standing on top): shove it.
       if (push && Math.abs(o.y - b.y) < (o.h + b.h) / 2 - 0.25) {
         const amt = dx > 0 ? b.x + b.w / 2 - (o.x - o.w / 2) : b.x - b.w / 2 - (o.x + o.w / 2);
-        this.moveX(o, amt, this.crates.filter((c) => c !== o));
+        this.moveX(
+          o,
+          amt,
+          this.crates.filter((c) => c !== o),
+        );
       }
       if (overlaps(b, o)) {
         b.x = dx > 0 ? o.x - o.w / 2 - b.w / 2 : o.x + o.w / 2 + b.w / 2;

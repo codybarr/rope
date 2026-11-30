@@ -11,7 +11,8 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "@types/three": "^0.187.0"
+    "@types/three": "^0.187.0",
+    "bun": "1.4.5-canary.20261129.1"
   },
   "peerDependencies": {
     "typescript": "^7"

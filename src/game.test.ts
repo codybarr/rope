@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Game, type Input } from "./game";
-import { LEVELS, type LevelDef } from "./levels";
+import { type LevelDef, LEVELS } from "./levels";
 
 const idle = (over: Partial<Input> = {}): Input => ({
   left: false,
@@ -32,6 +33,8 @@ describe("levels", () => {
 });
 
 describe("bolt", () => {
+  // Keep the ASCII map readable.
+  // prettier-ignore
   const def: LevelDef = {
     name: "test",
     hint: "",
@@ -67,19 +70,37 @@ describe("bolt", () => {
 
 describe("runes", () => {
   test("a crate on a plate opens its gate", () => {
-    const g = new Game({ name: "t", hint: "", map: ["#.C..x.E#", "#.a..x..#", "#########"] });
+    // Keep the ASCII map readable.
+    // prettier-ignore
+    const g = new Game({ name: "t", hint: "", map: [
+      "#.C..x.E#",
+      "#.a..x..#",
+      "#########",
+    ] });
     run(g, 0.5);
     expect(g.plates[0]).toBe(true);
     expect(g.isSolid(5, 1)).toBe(false);
   });
 
   test("shooting a target toggles its gate", () => {
-    const g = new Game({ name: "t", hint: "", map: ["#.......#", "#q..P.y.#", "#########"] });
+    // Keep the ASCII map readable.
+    // prettier-ignore
+    const g = new Game({ name: "t", hint: "", map: [
+      "#.......#",
+      "#q..P.y.#",
+      "#########",
+    ] });
     expect(g.isSolid(6, 1)).toBe(true);
     g.fire(1.5, 1.5);
     run(g, 0.3);
     expect(g.toggles[1]).toBe(false);
-    const g2 = new Game({ name: "t", hint: "", map: ["#.......#", "#r..P.y.#", "#########"] });
+    // Keep the ASCII map readable.
+    // prettier-ignore
+    const g2 = new Game({ name: "t", hint: "", map: [
+      "#.......#",
+      "#r..P.y.#",
+      "#########",
+    ] });
     g2.fire(1.5, 1.5);
     run(g2, 0.3);
     expect(g2.toggles[1]).toBe(true);

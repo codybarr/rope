@@ -3,23 +3,25 @@
 A 2D side-scrolling physics puzzler rendered with three.js. You carry a grappling crossbow whose bolt only bites into **wood**: crossing a gap is simple, so every chamber is a puzzle about where, when, and in what order to shoot.
 
 ```bash
-bun install
-bun dev        # http://localhost:4317 (override with PORT=…)
-bun test       # game-logic tests
-bun check      # type check
+mise run start    # serve in the background via pitchfork: http://localhost:4317
+mise run stop     # stop it
+mise run logs     # follow its logs (also: status, restart)
+mise run dev      # or run in the foreground with hot reload
+mise run check    # test, lint, format check, type check
+mise run fix      # apply formatting and safe lint fixes
 ```
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| A / D | walk, or pump your swing |
-| Mouse + click | aim and fire the bolt (dotted preview shows where it lands) |
-| W / S | reel in / let out rope |
-| Space | jump; let go while swinging |
-| Right-click / E | let go |
-| R | restart chamber |
-| 1–5 | jump to a chamber |
+| Input           | Action                                                      |
+| --------------- | ----------------------------------------------------------- |
+| A / D           | walk, or pump your swing                                    |
+| Mouse + click   | aim and fire the bolt (dotted preview shows where it lands) |
+| W / S           | reel in / let out rope                                      |
+| Space           | jump; let go while swinging                                 |
+| Right-click / E | let go                                                      |
+| R               | restart chamber                                             |
+| 1–5             | jump to a chamber                                           |
 
 ## Code layout
 

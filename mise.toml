@@ -1,0 +1,62 @@
+[tools]
+bun = "1.4.5"
+pitchfork = "2.36.0" # pitchfork.toml: dev server daemon (mise run start/stop)
+
+[settings]
+task.run_auto_install = true
+
+[tasks.setup]
+description = "Install dependencies"
+run = "bun install --frozen-lockfile"
+
+[tasks.dev]
+description = "Run the game server in the foreground with hot reload"
+depends = ["setup"]
+run = "bun --hot index.ts"
+raw = true
+
+[tasks.start]
+description = "Start the game server detached under pitchfork and wait until it serves"
+depends = ["setup"]
+run = "pitchfork start web"
+
+[tasks.stop]
+description = "Stop this project's game server"
+run = "pitchfork stop web"
+
+[tasks.restart]
+description = "Restart the game server"
+depends = ["setup"]
+run = "pitchfork restart web"
+
+[tasks.status]
+description = "Show the game server's status"
+run = "pitchfork status web"
+
+[tasks.logs]
+description = "Follow the game server's logs (Ctrl-C leaves it running)"
+run = "pitchfork logs web --tail"
+
+[tasks.check]
+description = "Run tests, lint, format check and type check (in parallel)"
+depends = ["check:test", "check:lint", "check:format", "check:types"]
+
+[tasks."check:test"]
+description = "Run the game-logic tests"
+run = "bun test"
+
+[tasks."check:lint"]
+description = "Lint with bun lint (pinned canary build; stable Bun doesn't ship it yet)"
+run = "./node_modules/.bin/bun lint"
+
+[tasks."check:format"]
+description = "Check formatting with bun fmt"
+run = "bun fmt --check"
+
+[tasks."check:types"]
+description = "Type check with bun check"
+run = "bun check"
+
+[tasks.fix]
+description = "Format with bun fmt and apply bun lint's auto-fixes"
+run = ["./node_modules/.bin/bun lint --fix", "bun fmt"]

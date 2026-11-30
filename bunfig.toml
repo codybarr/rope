@@ -1,0 +1,7 @@
+[fmt]
+printWidth = 120
+sortImports = true
+ignorePatterns = [".cursor/"]
+
+[lint]
+ignorePatterns = [".cursor/"]

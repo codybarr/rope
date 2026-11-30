@@ -33,7 +33,9 @@ let shownShots = "";
 const save = (i: number) => {
   try {
     localStorage.setItem("tether-ruins-level", String(i));
-  } catch {}
+  } catch {
+    // Storage can be blocked (private mode); remembering the level is optional.
+  }
 };
 const load = () => {
   try {
@@ -147,7 +149,9 @@ function frame(now: number) {
     const lastLevel = levelIndex === LEVELS.length - 1;
     if (!ui.overlay.classList.contains("show")) {
       ui.overlayTitle.textContent = lastLevel ? "The ruins fall quiet" : "Chamber cleared";
-      ui.overlaySub.textContent = lastLevel ? "Every chamber is cleared. Press Enter to start over." : `Next: ${LEVELS[levelIndex + 1]!.name}`;
+      ui.overlaySub.textContent = lastLevel
+        ? "Every chamber is cleared. Press Enter to start over."
+        : `Next: ${LEVELS[levelIndex + 1]!.name}`;
       ui.overlay.classList.add("show");
     }
     if (!lastLevel && game.statusTime > 1.8) startLevel(levelIndex + 1);

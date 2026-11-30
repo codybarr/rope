@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Game, type GameEvent, type Tile, type TileKind } from "./game";
+
+import type { Game, GameEvent, Tile, TileKind } from "./game";
 import * as TX from "./textures";
 
 /** Rune channel colors: teal, violet, gold. Shared with the HUD. */
@@ -240,7 +241,13 @@ export class Renderer {
 
   private crates: THREE.Mesh[] = [];
   private gates: { tile: Tile; pivot: THREE.Group; crystal: THREE.MeshStandardMaterial | null; anim: number }[] = [];
-  private plates: { tile: Tile; top: THREE.Group; strip: THREE.MeshStandardMaterial; glow: THREE.Sprite; anim: number }[] = [];
+  private plates: {
+    tile: Tile;
+    top: THREE.Group;
+    strip: THREE.MeshStandardMaterial;
+    glow: THREE.Sprite;
+    anim: number;
+  }[] = [];
   private targets: { ch: number; disc: THREE.MeshStandardMaterial; glow: THREE.Sprite; flash: number }[] = [];
   private rotten = new Map<string, { mesh: THREE.Mesh; tile: Tile; home: THREE.Vector3 }>();
   private vines: { obj: THREE.Object3D; phase: number }[] = [];
@@ -389,30 +396,65 @@ export class Renderer {
 
         if (kind === "stone") {
           const l = 0.78 + r() * 0.22;
-          stones.push({ x: cx, y: cy, z: (r() - 0.5) * 0.05, sz: 1 + r() * 0.05, color: c.setRGB(l, l * (0.98 + r() * 0.04), l * 0.94).getHex() });
+          stones.push({
+            x: cx,
+            y: cy,
+            z: (r() - 0.5) * 0.05,
+            sz: 1 + r() * 0.05,
+            color: c.setRGB(l, l * (0.98 + r() * 0.04), l * 0.94).getHex(),
+          });
           if (!SOLID_LOOK.includes(above)) {
-            moss.push({ x: cx, y: y + 1.04, sx: 1.04, sy: 0.12, sz: 1.66, color: c.setHSL(0.24 + r() * 0.04, 0.45, 0.32 + r() * 0.08).getHex() });
+            moss.push({
+              x: cx,
+              y: y + 1.04,
+              sx: 1.04,
+              sy: 0.12,
+              sz: 1.66,
+              color: c.setHSL(0.24 + r() * 0.04, 0.45, 0.32 + r() * 0.08).getHex(),
+            });
             const drips = r() < 0.7 ? 1 + Math.floor(r() * 2) : 0;
             for (let i = 0; i < drips; i++) {
               const h = 0.12 + r() * 0.4;
-              moss.push({ x: x + 0.15 + r() * 0.7, y: y + 1 - h / 2, z: 0.81, sx: 0.15 + r() * 0.35, sy: h, sz: 0.03, color: c.setHSL(0.25, 0.45, 0.3 + r() * 0.06).getHex() });
+              moss.push({
+                x: x + 0.15 + r() * 0.7,
+                y: y + 1 - h / 2,
+                z: 0.81,
+                sx: 0.15 + r() * 0.35,
+                sy: h,
+                sz: 0.03,
+                color: c.setHSL(0.25, 0.45, 0.3 + r() * 0.06).getHex(),
+              });
             }
             for (let i = 0; i < 5; i++) {
               const tx = x + r();
               const tz = (r() - 0.5) * 1.5;
               const s = 0.6 + r() * 0.8;
-              tufts.push({ x: tx, y: y + 1.1 + 0.14 * s, z: tz, rz: (r() - 0.5) * 0.7, rx: (r() - 0.5) * 0.5, s, color: c.setHSL(0.22 + r() * 0.06, 0.5, 0.35 + r() * 0.12).getHex() });
+              tufts.push({
+                x: tx,
+                y: y + 1.1 + 0.14 * s,
+                z: tz,
+                rz: (r() - 0.5) * 0.7,
+                rx: (r() - 0.5) * 0.5,
+                s,
+                color: c.setHSL(0.22 + r() * 0.06, 0.5, 0.35 + r() * 0.12).getHex(),
+              });
               if (r() < 0.08) {
-                flowers.push({ x: tx, y: y + 1.12 + 0.28 * s, z: tz, color: [0xfff3d6, 0xffd34d, 0xe88aa8][Math.floor(r() * 3)]! });
+                flowers.push({
+                  x: tx,
+                  y: y + 1.12 + 0.28 * s,
+                  z: tz,
+                  color: [0xfff3d6, 0xffd34d, 0xe88aa8][Math.floor(r() * 3)]!,
+                });
               }
             }
           }
           // Hanging vines from ceilings inside the map.
-          if (t && below !== "stone" && below !== "wood" && y > 0 && r() < 0.35) this.addVine(cx + (r() - 0.5) * 0.7, y, r);
+          if (t && below !== "stone" && below !== "wood" && y > 0 && r() < 0.35)
+            this.addVine(cx + (r() - 0.5) * 0.7, y, r);
         } else if (kind === "wood") {
           woods.push({ x: cx, y: cy, color: c.setScalar(0.92 + r() * 0.08).getHex() });
         } else if (!t) {
-          continue;
+          // Filler outside the map is only ever stone, handled above.
         } else if (kind === "rotten") {
           const m = new THREE.Mesh(this.geo.tile, this.mat.rotten);
           m.position.set(cx, cy, 0);
@@ -422,13 +464,28 @@ export class Renderer {
         } else if (kind === "thorns") {
           for (let i = 0; i < 8; i++) {
             const s = 0.6 + r() * 0.7;
-            thorns.push({ x: x + 0.1 + r() * 0.8, y: y + 0.22 * s, z: (r() - 0.5) * 1.4, rz: (r() - 0.5) * 1.1, rx: (r() - 0.5) * 0.9, s, color: c.setHSL(0.9 + r() * 0.15, 0.3, 0.18 + r() * 0.08).getHex() });
+            thorns.push({
+              x: x + 0.1 + r() * 0.8,
+              y: y + 0.22 * s,
+              z: (r() - 0.5) * 1.4,
+              rz: (r() - 0.5) * 1.1,
+              rx: (r() - 0.5) * 0.9,
+              s,
+              color: c.setHSL(0.9 + r() * 0.15, 0.3, 0.18 + r() * 0.08).getHex(),
+            });
           }
           for (let i = 0; i < 3; i++) {
-            bushes.push({ x: x + r(), y: y + 0.1, z: (r() - 0.5) * 1.4, sy: 0.5, s: 0.7 + r() * 0.5, color: c.setHSL(0.27, 0.35, 0.16 + r() * 0.06).getHex() });
+            bushes.push({
+              x: x + r(),
+              y: y + 0.1,
+              z: (r() - 0.5) * 1.4,
+              sy: 0.5,
+              s: 0.7 + r() * 0.5,
+              color: c.setHSL(0.27, 0.35, 0.16 + r() * 0.06).getHex(),
+            });
           }
         } else if (kind === "plate") {
-          this.addPlate(g, t, x, y);
+          this.addPlate(t, x, y);
         } else if (kind === "gate") {
           this.addGate(g, t, x, y);
         } else if (kind === "target") {
@@ -490,13 +547,19 @@ export class Renderer {
 
   private glowSprite(color: number, scale: number) {
     const s = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: this.tex.glow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.SpriteMaterial({
+        map: this.tex.glow,
+        color,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
     );
     s.scale.setScalar(scale);
     return s;
   }
 
-  private addPlate(g: Game, t: Tile, x: number, y: number) {
+  private addPlate(t: Tile, x: number, y: number) {
     const color = CHANNEL_COLORS[t.ch]!;
     const grp = new THREE.Group();
     grp.position.set(x + 0.5, y, 0);
@@ -606,7 +669,13 @@ export class Renderer {
     keystone.position.y = 2.22;
     const inner = new THREE.Mesh(
       new THREE.PlaneGeometry(0.76, 2.1),
-      new THREE.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff1c8,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
     );
     inner.position.set(0, 1.05, -0.1);
     const sprite = this.glowSprite(0xffe2a0, 3.4);
@@ -664,7 +733,14 @@ export class Renderer {
     this.world.add(back);
 
     // Moss stains on the back wall.
-    const blobMat = new THREE.MeshStandardMaterial({ map: this.tex.blob, color: 0x44602c, transparent: true, opacity: 0.55, depthWrite: false, roughness: 1 });
+    const blobMat = new THREE.MeshStandardMaterial({
+      map: this.tex.blob,
+      color: 0x44602c,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      roughness: 1,
+    });
     for (let i = 0; i < g.w * 0.6; i++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blobMat);
       const s = 0.8 + r() * 1.6;
@@ -809,7 +885,12 @@ export class Renderer {
   private burst(x: number, y: number, n: number, color: number, speed: number, size: number, glow = false) {
     let mat = this.particleMats.get(color * (glow ? -1 : 1));
     if (!mat) {
-      mat = new THREE.MeshStandardMaterial({ color, emissive: glow ? color : 0, emissiveIntensity: glow ? 2 : 0, roughness: 1 });
+      mat = new THREE.MeshStandardMaterial({
+        color,
+        emissive: glow ? color : 0,
+        emissiveIntensity: glow ? 2 : 0,
+        roughness: 1,
+      });
       this.particleMats.set(color * (glow ? -1 : 1), mat);
     }
     for (let i = 0; i < n; i++) {
@@ -844,7 +925,9 @@ export class Renderer {
     if (g.status === "won") this.player.root.scale.setScalar(Math.max(0.01, 1 - g.statusTime * 1.2));
     else this.player.root.scale.setScalar(1);
 
-    g.crates.forEach((c, i) => this.crates[i]?.position.set(c.x, c.y, 0));
+    g.crates.forEach((c, i) => {
+      this.crates[i]?.position.set(c.x, c.y, 0);
+    });
 
     // Bolt and rope.
     const b = g.bolt;
@@ -857,7 +940,7 @@ export class Renderer {
       this.boltMesh.position.set(b.x + ca * sink, b.y + sa * sink, 0);
       this.boltMesh.rotation.z = b.angle;
       const tail = new THREE.Vector3(b.x - ca * 0.5, b.y - sa * 0.5, 0);
-      let sag = 0;
+      let sag: number;
       if (b.state === "stuck" && b.anchor) {
         const a = g.anchorPos(b.anchor);
         const slack = g.ropeLength - Math.hypot(p.x - a.x, p.y - a.y);
@@ -883,7 +966,13 @@ export class Renderer {
     if (showAim) {
       const pr = g.predictShot(aim.x, aim.y);
       const color =
-        pr.result === "hook" ? 0x9dffd8 : pr.result === "target" ? CHANNEL_COLORS[pr.ch]! : pr.result === "miss" ? 0xff8a6a : 0xb8b0a0;
+        pr.result === "hook"
+          ? 0x9dffd8
+          : pr.result === "target"
+            ? CHANNEL_COLORS[pr.ch]!
+            : pr.result === "miss"
+              ? 0xff8a6a
+              : 0xb8b0a0;
       reticleColor = color;
       this.aimMat.color.setHex(color);
       const m = new THREE.Matrix4();
@@ -922,7 +1011,11 @@ export class Renderer {
     for (const rt of this.rotten.values()) {
       if (rt.tile.crumble >= 0) {
         const k = 1 - rt.tile.crumble / 1.5;
-        rt.mesh.position.set(rt.home.x + (Math.random() - 0.5) * 0.06 * k, rt.home.y + (Math.random() - 0.5) * 0.04 * k - k * 0.05, 0);
+        rt.mesh.position.set(
+          rt.home.x + (Math.random() - 0.5) * 0.06 * k,
+          rt.home.y + (Math.random() - 0.5) * 0.04 * k - k * 0.05,
+          0,
+        );
       }
     }
     for (const ex of this.exitGlows) {
@@ -932,7 +1025,8 @@ export class Renderer {
 
     // Ambient motion.
     for (const v of this.vines) v.obj.rotation.z = Math.sin(t * 1.1 + v.phase) * 0.07;
-    for (const ray of this.rays) (ray.mesh.material as THREE.MeshBasicMaterial).opacity = 0.07 + Math.sin(t * 0.5 + ray.phase) * 0.04;
+    for (const ray of this.rays)
+      (ray.mesh.material as THREE.MeshBasicMaterial).opacity = 0.07 + Math.sin(t * 0.5 + ray.phase) * 0.04;
     if (this.dust) {
       const attr = this.dust.geometry.getAttribute("position") as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;

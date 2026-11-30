@@ -97,7 +97,9 @@ export class Sfx {
         this.noise(0.25, 0.3, 700, 1);
         break;
       case "win":
-        [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.5, "sine", 0.22, undefined, i * 0.09));
+        [523, 659, 784, 1047].forEach((f, i) => {
+          this.tone(f, 0.5, "sine", 0.22, undefined, i * 0.09);
+        });
         break;
     }
   }
