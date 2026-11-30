@@ -1,0 +1,192 @@
+:root {
+  --ink: #fdf6e3;
+  --ink-dim: rgba(253, 246, 227, 0.7);
+  --shade: rgba(28, 24, 16, 0.55);
+  --wood: #c98a4b;
+  --rune: #4ff0c8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #cfe0d4;
+  font-family: "Nunito", system-ui, sans-serif;
+  color: var(--ink);
+  user-select: none;
+}
+
+#app,
+#app canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  cursor: none;
+}
+
+#hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Cinzel", serif;
+}
+
+#lvl-num {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--wood);
+}
+
+#lvl-name {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+#shots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--shade);
+  backdrop-filter: blur(4px);
+}
+
+#shots.empty {
+  box-shadow: 0 0 0 2px #ff8a6a inset;
+}
+
+.bolt-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-right: 4px;
+}
+
+.inf {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.bolt {
+  width: 6px;
+  height: 22px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(#d8dde2 0 22%, #d9b98a 22% 82%, #c2412d 82%);
+  transition: opacity 0.2s;
+}
+
+.bolt.spent {
+  opacity: 0.2;
+}
+
+#hint {
+  position: fixed;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  width: min(640px, calc(100% - 32px));
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--shade);
+  backdrop-filter: blur(4px);
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.45;
+  pointer-events: none;
+  transition: opacity 1.2s;
+}
+
+#hint.faded {
+  opacity: 0.35;
+}
+
+#help {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  margin-right: 3px;
+  border-radius: 5px;
+  background: rgba(253, 246, 227, 0.16);
+  border: 1px solid rgba(253, 246, 227, 0.3);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(circle, rgba(255, 230, 170, 0.35), rgba(30, 24, 12, 0.35));
+}
+
+#overlay.show {
+  opacity: 1;
+}
+
+#overlay h1 {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: clamp(32px, 6vw, 64px);
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+}
+
+#overlay p {
+  margin: 8px 0 0;
+  font-size: 18px;
+  color: var(--ink-dim);
+}
+
+@media (max-width: 640px) {
+  #lvl-name {
+    font-size: 17px;
+  }
+  #help {
+    font-size: 11px;
+  }
+}
