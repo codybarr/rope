@@ -4,6 +4,7 @@ const server = Bun.serve({
   port: Number(process.env.PORT ?? 4317),
   routes: {
     "/": index,
+    "/og.jpg": new Response(Bun.file("public/og.jpg")),
   },
   development: {
     hmr: true,
@@ -11,4 +12,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`Tether Ruins running at ${server.url}`);
+console.log(`Rope running at ${server.url}`);

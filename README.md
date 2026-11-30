@@ -1,4 +1,4 @@
-# Tether Ruins
+# Rope
 
 A 2D side-scrolling physics puzzler rendered with three.js. You carry a grappling crossbow whose bolt only bites into **wood**: crossing a gap is simple, so every chamber is a puzzle about where, when, and in what order to shoot.
 

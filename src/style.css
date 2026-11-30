@@ -16,7 +16,7 @@ body {
   height: 100%;
   overflow: hidden;
   background: #cfe0d4;
-  font-family: "Nunito", system-ui, sans-serif;
+  font-family: "Alegreya", Georgia, serif;
   color: var(--ink);
   user-select: none;
 }
@@ -55,19 +55,19 @@ body.at-home #app canvas {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-family: "Cinzel", serif;
+  font-family: "Pirata One", "Alegreya", serif;
 }
 
 #lvl-num {
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 32px;
+  font-weight: 400;
   color: var(--wood);
 }
 
 #lvl-name {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
 .hud-right {
@@ -198,9 +198,10 @@ kbd {
 
 #overlay h1 {
   margin: 0;
-  font-family: "Cinzel", serif;
-  font-size: clamp(32px, 6vw, 64px);
-  letter-spacing: 0.08em;
+  font-family: "Pirata One", "Alegreya", serif;
+  font-size: clamp(36px, 7vw, 72px);
+  font-weight: 400;
+  letter-spacing: 0.03em;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
 }
 
@@ -247,10 +248,10 @@ kbd {
 
 .logo {
   margin: 6px 0 8px;
-  font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: clamp(44px, 9vw, 84px);
-  letter-spacing: 0.06em;
+  font-family: "Pirata One", "Alegreya", serif;
+  font-weight: 400;
+  font-size: clamp(64px, 14vw, 128px);
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 
@@ -287,15 +288,15 @@ kbd {
   outline-offset: 3px;
 }
 
-.primary {
+.actions .primary {
   min-width: 260px;
   padding: 14px 28px;
   background: var(--wood);
   color: #2a1608;
-  font-family: "Cinzel", serif;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-family: "Pirata One", "Alegreya", serif;
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }
 
@@ -306,7 +307,7 @@ kbd {
 .primary .sub {
   display: block;
   margin-top: 2px;
-  font-family: "Nunito", sans-serif;
+  font-family: "Alegreya", serif;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
