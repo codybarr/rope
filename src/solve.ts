@@ -6,7 +6,7 @@
  * tries them depth-first on cloned game states and backtracks when a later
  * step fails, so the physics, not a human, decides whether a line works.
  */
-import { Game, type Input, STEP } from "./game";
+import { type BoltKind, Game, type Input, STEP } from "./game";
 import type { LevelDef } from "./levels";
 
 export const DT = STEP;
@@ -23,6 +23,8 @@ export interface Act {
   jump?: boolean | ((g: Game) => boolean);
   fire?: Point;
   release?: boolean;
+  /** Load this bolt type before acting. */
+  bolt?: BoltKind;
   /** Max seconds to hold this input. */
   t: number;
   /** Stop holding early once this is true. */
@@ -41,6 +43,7 @@ const val = (v: Num | undefined, g: Game) => (typeof v === "function" ? v(g) : (
 /** Run one act on g in place. Returns false if the player died. */
 export function runAct(g: Game, a: Act): boolean {
   const steps = Math.ceil(a.t / DT);
+  if (a.bolt) g.selectBolt(a.bolt);
   const fire = typeof a.fire === "function" ? a.fire(g) : a.fire;
   for (let i = 0; i < steps; i++) {
     if (a.until?.(g)) break;
@@ -241,6 +244,41 @@ export const swingAct = (aim: Point, dir: number, reel: number, rel: number, pum
   { dir, t: 3, until: (g) => g.player.grounded },
   { t: 0.5, until: settled },
 ];
+
+/**
+ * Winch: fire a winch bolt at an anchor, steer toward dir while it hauls you in,
+ * let go `rel` seconds after it bites and fly on, drifting toward dir.
+ */
+export const zipAct = (aim: Point, dir: number, rel: number, drift = dir): Act[] => [
+  { bolt: "winch", fire: typeof aim === "function" ? aim : aimTile(aim[0], aim[1]), t: 0.01 },
+  { t: 1.2, until: (g) => g.bolt?.state !== "flying" },
+  { dir, t: rel, until: (g) => !g.roped },
+  { release: true, dir: drift, t: 0.01 },
+  { dir: drift, t: 3, until: (g) => g.player.grounded },
+  { t: 0.5, until: settled },
+];
+
+/** A grid of winch zips from the current spot (optionally walking to each x first). */
+export const zips = (xs: number[] | null, aims: [number, number][], dirs: number[], rels: number[], drift?: number) =>
+  (xs ?? [NaN]).flatMap((x) =>
+    aims.flatMap((aim) =>
+      dirs.flatMap((dir) =>
+        rels.map((rel) => [...(Number.isNaN(x) ? [] : walk(x)), ...zipAct(aim, dir, rel, drift ?? (dir || 1))]),
+      ),
+    ),
+  );
+
+/** One mid-air hop: winch toward an anchor, let go after `rel`, keep flying for `wait` (no landing). */
+export const hopAct = (aim: Point, dir: number, rel: number, wait: number): Act[] => [
+  { bolt: "winch", fire: typeof aim === "function" ? aim : aimTile(aim[0], aim[1]), dir, t: 0.01 },
+  { dir, t: 1.2, until: (g) => g.bolt?.state !== "flying" },
+  { dir, t: rel, until: (g) => !g.roped },
+  { release: true, dir, t: 0.01 },
+  { dir, t: wait, until: (g) => g.player.grounded },
+];
+
+export const hops = (aims: [number, number][], dirs: number[], rels: number[], waits: number[]) =>
+  aims.flatMap((aim) => dirs.flatMap((dir) => rels.flatMap((rel) => waits.map((wait) => hopAct(aim, dir, rel, wait)))));
 
 /** A grid of swings from the current spot. */
 export const swings = (

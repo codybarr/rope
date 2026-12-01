@@ -6,6 +6,9 @@ import * as TX from "./textures";
 /** Rune channel colors: teal, violet, gold. Shared with the HUD. */
 export const CHANNEL_COLORS = [0x4ff0c8, 0xc28cff, 0xffc94a];
 
+/** The winch bolt's steel-blue accent (fletching and loaded bolt; the HUD pill matches it in style.css). */
+const WINCH_COLOR = 0x6fc3d6;
+
 const std = (color: number, roughness = 0.85, metalness = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
@@ -46,6 +49,7 @@ class PlayerModel {
   readonly bowPivot = new THREE.Group();
   private bow = new THREE.Group();
   private loaded: THREE.Object3D;
+  private loadedMat = std(0xcfb48a);
   private walk = 0;
   private squash = 1;
 
@@ -104,7 +108,7 @@ class PlayerModel {
     prod.position.x = 0.19;
     const string = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.4, 0.012), std(0xe8dcc0));
     string.position.x = 0.22;
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 6), std(0xcfb48a));
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 6), this.loadedMat);
     bolt.rotation.z = Math.PI / 2;
     bolt.position.set(0.32, 0.05, 0);
     this.loaded = bolt;
@@ -123,6 +127,7 @@ class PlayerModel {
     this.bowPivot.rotation.z = aimAngle;
     this.bow.scale.y = Math.cos(aimAngle) < 0 ? -1 : 1;
     this.loaded.visible = g.shotsLeft > 0 && (!g.bolt || g.bolt.state === "retracting");
+    this.loadedMat.color.setHex(g.boltKind === "winch" ? WINCH_COLOR : 0xcfb48a);
 
     const speed = Math.abs(p.vx);
     if (p.grounded && speed > 0.3) {
@@ -158,15 +163,18 @@ class PlayerModel {
   }
 }
 
-function makeBolt() {
+function makeBolt(winch = false) {
   const g = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 6), std(0xcfb48a, 0.6));
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, 0.6, 6),
+    winch ? std(0x8c949c, 0.4, 0.7) : std(0xcfb48a, 0.6),
+  );
   shaft.rotation.z = Math.PI / 2;
   shaft.position.x = -0.32;
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), std(0x9aa0a6, 0.35, 0.8));
   tip.rotation.z = -Math.PI / 2;
   tip.position.x = 0.02;
-  const fl = std(0xc2412d, 0.8);
+  const fl = std(winch ? WINCH_COLOR : 0xc2412d, 0.8);
   for (const s of [-1, 1]) {
     const f = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.01), fl);
     f.position.set(-0.56, s * 0.04, 0);
@@ -174,6 +182,13 @@ function makeBolt() {
     g.add(f);
   }
   g.add(shaft, tip);
+  if (winch) {
+    // A little drum near the tail: the winch's reel.
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 8), std(0x3a3d42, 0.45, 0.7));
+    drum.rotation.z = Math.PI / 2;
+    drum.position.x = -0.42;
+    g.add(drum);
+  }
   g.traverse((o) => (o.castShadow = true));
   return g;
 }
@@ -208,6 +223,7 @@ export class Renderer {
     plant: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
     iron: std(0x3a3d42, 0.45, 0.7),
     rope: std(0xd8b67c, 0.9),
+    cable: std(0x9fb4bd, 0.4, 0.6),
     leaf: new THREE.MeshStandardMaterial({
       color: 0x5f8f3a,
       map: this.tex.leaf,
@@ -234,6 +250,7 @@ export class Renderer {
 
   private player = new PlayerModel();
   private boltMesh = makeBolt();
+  private winchMesh = makeBolt(true);
   private rope: THREE.Mesh;
   private aimDots: THREE.InstancedMesh;
   private aimMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthTest: false });
@@ -302,7 +319,7 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false }),
     );
     this.reticle.renderOrder = 10;
-    this.scene.add(this.player.root, this.boltMesh, this.rope, this.aimDots, this.reticle, this.world);
+    this.scene.add(this.player.root, this.boltMesh, this.winchMesh, this.rope, this.aimDots, this.reticle, this.world);
 
     window.addEventListener("resize", () => this.resize());
     this.resize();
@@ -939,14 +956,17 @@ export class Renderer {
 
     // Bolt and rope.
     const b = g.bolt;
-    this.boltMesh.visible = !!b;
+    this.boltMesh.visible = b?.kind === "grapple";
+    this.winchMesh.visible = b?.kind === "winch";
     const hand = this.player.hand(new THREE.Vector3());
     if (b) {
       const ca = Math.cos(b.angle);
       const sa = Math.sin(b.angle);
       const sink = b.state === "stuck" ? 0.12 : 0;
-      this.boltMesh.position.set(b.x + ca * sink, b.y + sa * sink, 0);
-      this.boltMesh.rotation.z = b.angle;
+      const mesh = b.kind === "winch" ? this.winchMesh : this.boltMesh;
+      mesh.position.set(b.x + ca * sink, b.y + sa * sink, 0);
+      mesh.rotation.z = b.angle;
+      this.rope.material = b.kind === "winch" ? this.mat.cable : this.mat.rope;
       const tail = new THREE.Vector3(b.x - ca * 0.5, b.y - sa * 0.5, 0);
       let sag: number;
       if (b.state === "stuck" && b.anchor) {
@@ -964,7 +984,13 @@ export class Renderer {
         pts.push(v);
       }
       this.rope.geometry.dispose();
-      this.rope.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.028, 5, false);
+      this.rope.geometry = new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(pts),
+        24,
+        b.kind === "winch" ? 0.022 : 0.028,
+        5,
+        false,
+      );
       this.rope.visible = true;
     } else this.rope.visible = false;
 

@@ -137,3 +137,55 @@ describe("letting go", () => {
     expect(g.roped).toBe(false);
   });
 });
+
+describe("winch bolt", () => {
+  // prettier-ignore
+  const shaft = (winch: boolean): LevelDef => ({ name: "t", hint: "", winch, map: [
+    "#....#",
+    "#.WW.#",
+    "#....#",
+    "#....#",
+    "#....#",
+    "#....#",
+    "#....#",
+    "#....#",
+    "#....#",
+    "#....#",
+    "#.P..#",
+    "######",
+  ] });
+
+  test("is only available where the level offers it", () => {
+    const g = new Game(shaft(false));
+    g.selectBolt("winch");
+    expect(g.boltKind).toBe("grapple");
+    run(g, 1 / 120, { swap: true });
+    expect(g.boltKind).toBe("grapple");
+    const w = new Game(shaft(true));
+    run(w, 1 / 120, { swap: true });
+    expect(w.boltKind).toBe("winch");
+  });
+
+  test("hauls you up with no input, and you keep the speed when you let go", () => {
+    const g = new Game(shaft(true));
+    g.selectBolt("winch");
+    g.fire(2.5, 10.5);
+    while (g.bolt?.state === "flying") run(g, 1 / 120);
+    expect(g.bolt?.kind).toBe("winch");
+    run(g, 0.3);
+    expect(g.player.y).toBeGreaterThan(4);
+    expect(g.player.vy).toBeGreaterThan(12);
+    g.release();
+    run(g, 1 / 120);
+    expect(g.player.vy).toBeGreaterThan(12);
+  });
+
+  test("a plain grapple doesn't move you on its own", () => {
+    const g = new Game(shaft(true));
+    g.fire(2.5, 10.5);
+    while (g.bolt?.state === "flying") run(g, 1 / 120);
+    expect(g.bolt?.state).toBe("stuck");
+    run(g, 0.3);
+    expect(g.player.y).toBeLessThan(1.6);
+  });
+});

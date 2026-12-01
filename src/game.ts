@@ -15,6 +15,9 @@ export const T = {
   maxRope: 15,
   minRope: 1.2,
   reelSpeed: 9,
+  /** Winch bolt: how fast it hauls you toward the anchor, and how hard. */
+  winchSpeed: 22,
+  winchAccel: 140,
   crumbleTime: 1.5,
   crateFriction: 12,
 };
@@ -56,7 +59,11 @@ export type Anchor =
   | { kind: "tile"; tx: number; ty: number; x: number; y: number }
   | { kind: "crate"; crate: Crate; ox: number; oy: number };
 
+/** Grapple: a plain rope you reel by hand. Winch: hauls you in on its own, fast. */
+export type BoltKind = "grapple" | "winch";
+
 export interface Bolt {
+  kind: BoltKind;
   state: "flying" | "stuck" | "retracting";
   x: number;
   y: number;
@@ -68,7 +75,8 @@ export interface Bolt {
 
 export type GameEvent =
   | { type: "fire" }
-  | { type: "stick"; x: number; y: number; crate: boolean }
+  | { type: "stick"; x: number; y: number; crate: boolean; kind: BoltKind }
+  | { type: "swap"; kind: BoltKind }
   | { type: "clank"; x: number; y: number }
   | { type: "target"; ch: number; on: boolean; x: number; y: number }
   | { type: "crumble"; tx: number; ty: number }
@@ -89,6 +97,8 @@ export interface Input {
   jump: boolean;
   fire: boolean;
   release: boolean;
+  /** Switch to the other bolt type (levels with the winch only). */
+  swap?: boolean;
   aimX: number;
   aimY: number;
 }
@@ -133,6 +143,8 @@ export class Game {
   readonly player: Body & { facing: number };
   readonly crates: Crate[] = [];
   bolt: Bolt | null = null;
+  /** The bolt type the next shot will use. */
+  boltKind: BoltKind = "grapple";
   ropeLength = 0;
   shotsLeft: number;
   toggles = [false, false, false];
@@ -258,6 +270,7 @@ export class Game {
     const p = this.player;
     p.facing = input.aimX >= p.x ? 1 : -1;
 
+    if (input.swap) this.selectBolt(this.boltKind === "grapple" ? "winch" : "grapple");
     if (input.release) this.release();
     if (input.fire) this.fire(input.aimX, input.aimY);
     if (input.jump) {
@@ -284,6 +297,7 @@ export class Game {
     if (this.shotsLeft <= 0 || this.bolt?.state === "flying") return;
     const m = this.muzzle(aimX, aimY);
     this.bolt = {
+      kind: this.boltKind,
       state: "flying",
       x: m.x,
       y: m.y,
@@ -295,6 +309,13 @@ export class Game {
     this.shotsLeft--;
     this.blockedTime = 0;
     this.events.push({ type: "fire" });
+  }
+
+  /** Load a bolt type for the next shot. The winch only exists where the level allows it. */
+  selectBolt(kind: BoltKind) {
+    if (kind === this.boltKind || (kind === "winch" && !this.def.winch)) return;
+    this.boltKind = kind;
+    this.events.push({ type: "swap", kind });
   }
 
   release() {
@@ -407,8 +428,23 @@ export class Game {
     const dy = p.y - a.y;
     const dist = Math.hypot(dx, dy) || 1e-6;
 
-    if (input.up) this.ropeLength = Math.max(T.minRope, Math.min(this.ropeLength, dist) - T.reelSpeed * dt);
-    if (input.down) this.ropeLength = Math.min(T.maxRope, this.ropeLength + T.reelSpeed * dt);
+    if (b.kind === "winch") {
+      if (b.anchor.kind === "tile") {
+        // Haul the player toward the anchor; their speed survives letting go.
+        if (dist > T.minRope + 0.05) {
+          const ux = -dx / dist;
+          const uy = -dy / dist;
+          const vin = p.vx * ux + p.vy * uy;
+          const add = Math.min(Math.max(0, T.winchSpeed - vin), T.winchAccel * dt);
+          p.vx += ux * add;
+          p.vy += uy * add;
+        }
+        this.ropeLength = Math.max(T.minRope, Math.min(this.ropeLength, dist));
+      } else this.ropeLength = Math.max(T.minRope, Math.min(this.ropeLength, dist) - T.winchSpeed * dt);
+    } else {
+      if (input.up) this.ropeLength = Math.max(T.minRope, Math.min(this.ropeLength, dist) - T.reelSpeed * dt);
+      if (input.down) this.ropeLength = Math.min(T.maxRope, this.ropeLength + T.reelSpeed * dt);
+    }
 
     // Fixed anchors snap if stone gets between you and the bolt.
     if (b.anchor.kind === "tile" && this.ropeBlocked(p.x, p.y, a.x, a.y, b.anchor.tx, b.anchor.ty)) {
@@ -514,7 +550,7 @@ export class Game {
         oy: Math.max(-0.45, Math.min(0.45, b.y - c.y)),
       };
       this.ropeLength = Math.min(T.maxRope, Math.hypot(p.x - c.x, p.y - c.y));
-      this.events.push({ type: "stick", x: b.x, y: b.y, crate: true });
+      this.events.push({ type: "stick", x: b.x, y: b.y, crate: true, kind: b.kind });
       return;
     }
     const t = res.tile;
@@ -523,7 +559,7 @@ export class Game {
       b.anchor = { kind: "tile", tx: res.tx, ty: res.ty, x: b.x, y: b.y };
       this.ropeLength = Math.min(T.maxRope, Math.hypot(p.x - b.x, p.y - b.y));
       if (t.kind === "rotten" && t.crumble < 0) t.crumble = T.crumbleTime;
-      this.events.push({ type: "stick", x: b.x, y: b.y, crate: false });
+      this.events.push({ type: "stick", x: b.x, y: b.y, crate: false, kind: b.kind });
     } else if (t && t.kind === "target") {
       this.toggles[t.ch] = !this.toggles[t.ch];
       b.state = "retracting";

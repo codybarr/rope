@@ -98,6 +98,52 @@ body.at-home #app canvas {
   backdrop-filter: blur(4px);
 }
 
+#bolt-kind {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--shade);
+  backdrop-filter: blur(4px);
+}
+
+#bolt-kind .kind {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  opacity: 0.55;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+
+#bolt-kind .kind.on {
+  opacity: 1;
+  color: #1a150c;
+}
+
+#bolt-kind .grapple.on {
+  background: #d9b98a;
+}
+
+#bolt-kind .winch.on {
+  background: #6fc3d6;
+}
+
+#bolt-kind.pulse .on {
+  animation: kind-pulse 0.3s ease-out;
+}
+
+@keyframes kind-pulse {
+  from {
+    transform: scale(1.15);
+  }
+}
+
 #shots.empty {
   box-shadow: 0 0 0 2px #ff8a6a inset;
 }

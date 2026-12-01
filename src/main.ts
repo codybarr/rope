@@ -3,7 +3,28 @@ import { Game, type Input, STEP } from "./game";
 import { LEVELS } from "./levels";
 import { Renderer } from "./render";
 
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
+const ROMAN = [
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+  "XIII",
+  "XIV",
+  "XV",
+  "XVI",
+  "XVII",
+  "XVIII",
+  "XIX",
+  "XX",
+];
 const numeral = (i: number) => ROMAN[i] ?? String(i + 1);
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -13,6 +34,8 @@ const ui = {
   num: $("lvl-num"),
   name: $("lvl-name"),
   shots: $("shots"),
+  boltKind: $("bolt-kind"),
+  helpSwap: $("help-swap"),
   debugBadge: $("debug-badge"),
   hint: $("hint"),
   overlay: $("overlay"),
@@ -58,10 +81,11 @@ let progress = load();
 let levelIndex = progress;
 let game = new Game(LEVELS[levelIndex]!);
 let shownShots = "";
+let shownKind = "";
 let debugTyped = "";
 
 const keys = new Set<string>();
-const edges = { jump: false, fire: false, release: false };
+const edges = { jump: false, fire: false, release: false, swap: false };
 const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
 
 function loadLevel(i: number) {
@@ -69,6 +93,7 @@ function loadLevel(i: number) {
   game = new Game(LEVELS[levelIndex]!);
   renderer.build(game);
   shownShots = "";
+  shownKind = "";
 }
 
 function startLevel(i: number) {
@@ -96,7 +121,7 @@ function setScreen(next: Screen) {
   ui.hint.hidden = home;
   ui.debugBadge.hidden = home || !debugRun;
   keys.clear();
-  edges.jump = edges.fire = edges.release = false;
+  edges.jump = edges.fire = edges.release = edges.swap = false;
   if (home) {
     closeDebug();
     refreshHome();
@@ -194,6 +219,23 @@ function updateShots() {
   ui.shots.classList.toggle("empty", game.shotsLeft === 0);
 }
 
+/** Which bolt is loaded, on levels that offer the winch. */
+function updateBoltKind() {
+  const key = game.def.winch ? game.boltKind : "";
+  if (key === shownKind) return;
+  shownKind = key;
+  ui.boltKind.hidden = ui.helpSwap.hidden = !game.def.winch;
+  ui.boltKind.innerHTML = (["grapple", "winch"] as const)
+    .map(
+      (k) =>
+        `<span class="kind ${k} ${k === game.boltKind ? "on" : ""}">${k === "grapple" ? "Grapple" : "Winch"}</span>`,
+    )
+    .join("");
+  ui.boltKind.classList.remove("pulse");
+  void ui.boltKind.offsetWidth;
+  ui.boltKind.classList.add("pulse");
+}
+
 // ------------------------------------------------------------------ input
 
 const BLOCK = new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
@@ -214,6 +256,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Space") edges.jump = true;
   if (e.code === "KeyR") startLevel(levelIndex);
   if (e.code === "KeyE" || e.code === "ShiftLeft") edges.release = true;
+  if (e.code === "KeyQ") edges.swap = true;
   if (e.code === "Enter" && game.status === "won" && levelIndex === LEVELS.length - 1) goHome();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
@@ -265,6 +308,7 @@ function frame(now: number) {
     jump: edges.jump,
     fire: edges.fire,
     release: edges.release,
+    swap: edges.swap,
     aimX: aim.x,
     aimY: aim.y,
   };
@@ -272,8 +316,8 @@ function frame(now: number) {
   acc += dt;
   while (acc >= STEP) {
     game.step(STEP, input);
-    input.jump = input.fire = input.release = false;
-    edges.jump = edges.fire = edges.release = false;
+    input.jump = input.fire = input.release = input.swap = false;
+    edges.jump = edges.fire = edges.release = edges.swap = false;
     acc -= STEP;
   }
 
@@ -303,6 +347,7 @@ function frame(now: number) {
   }
 
   updateShots();
+  updateBoltKind();
   renderer.update(game, dt, aim);
   requestAnimationFrame(frame);
 }

@@ -3,11 +3,13 @@
  * solutions.test.ts. If a physics or level tweak breaks a level, its test
  * fails and names the step that no longer works.
  */
+import type { Game } from "./game";
 import {
   type Act,
   aimFor,
   at,
   fireAt,
+  hops,
   pullCrate,
   pushCrate,
   range,
@@ -15,6 +17,7 @@ import {
   type Step,
   swingsFrom,
   walk,
+  zips,
 } from "./solve";
 
 /** Hop across a chain of anchors, firing at the next once past the current one. */
@@ -32,6 +35,9 @@ const chain = (hooks: [number, number][], lead: number, reel: number, releaseX: 
   );
   return acts;
 };
+
+/** Still in the air above y: a mid-air hop that the next shot continues from. */
+const airborne = (y: number) => (g: Game) => !g.player.grounded && g.player.y > y;
 
 const grid = <T>(a: number[], b: number[], f: (x: number, y: number) => T) => a.flatMap((x) => b.map((y) => f(x, y)));
 
@@ -414,5 +420,205 @@ export const SOLUTIONS: Record<string, Step[]> = {
       ok: at(51, 55, 11.9),
     },
     { name: "walk out", options: [walk(53.5)] },
+  ],
+
+  "The Winch": [
+    {
+      name: "winch up to the first ledge",
+      options: zips(
+        [2, 3.5, 5.5],
+        [
+          [9.5, 9.1],
+          [10.5, 9.1],
+        ],
+        [1, 0],
+        range(0.1, 1.2, 0.05),
+        1,
+      ),
+      ok: at(13, 19, 12),
+    },
+    {
+      name: "winch up to the top",
+      options: zips(
+        [16.5, 15, 13.6],
+        [
+          [9.5, 17.1],
+          [8.5, 17.1],
+        ],
+        [-1, 0],
+        range(0.1, 1.2, 0.05),
+        -1,
+      ),
+      ok: at(1, 7, 20),
+    },
+    { name: "walk out", options: [walk(3.5)] },
+  ],
+
+  "Rotten Flue": [
+    {
+      name: "winch up the low rotten beam",
+      options: hops(
+        [
+          [4.5, 9.1],
+          [5.5, 9.1],
+        ],
+        [0, 1],
+        range(0.15, 0.9, 0.05),
+        range(0, 0.5, 0.1),
+      ).map((h) => [...walk(3.5), ...h]),
+      ok: airborne(7.5),
+    },
+    {
+      name: "catch the high rotten beam mid-flight",
+      options: hops(
+        [
+          [10.5, 15.1],
+          [11.5, 15.1],
+        ],
+        [0, 1, -1],
+        range(0.1, 0.8, 0.05),
+        range(0, 0.4, 0.1),
+      ),
+      ok: airborne(13.5),
+    },
+    {
+      name: "winch onto the top ledge",
+      options: zips(
+        null,
+        [
+          [5.5, 21.1],
+          [6.5, 21.1],
+        ],
+        [0, 1],
+        range(0.05, 0.8, 0.05),
+        1,
+      ),
+      ok: at(10, 15, 25),
+    },
+    { name: "walk out", options: [walk(12.5)] },
+  ],
+
+  Hatchway: [
+    {
+      name: "swing into the room",
+      options: swingsFrom(
+        [6.6, 5],
+        range(13.5, 16.5, 1).map((x) => [x, 11.1]),
+        1,
+        range(0, 1.4, 0.2),
+        range(0.3, 2.6, 0.1),
+      ),
+      ok: at(26, 31, 0, 5.9),
+    },
+    {
+      name: "shoot the rune to open the hatch",
+      options: range(26.5, 29.5, 1).map((x) => [...walk(x), ...shootTarget(30.5, 10.5)]),
+      ok: (g) => g.toggles[0]!,
+    },
+    {
+      name: "winch up through the hatch",
+      options: zips(
+        [25.5, 26.5, 27.5, 28.5],
+        [
+          [28.5, 16.1],
+          [29.5, 16.1],
+        ],
+        [0, 1, -1],
+        range(0.1, 1, 0.05),
+        1,
+      ),
+      ok: at(25, 31, 14),
+    },
+    { name: "walk out", options: [walk(30.5)] },
+  ],
+
+  Dumbwaiter: [
+    {
+      name: "pull the crate off the shelf",
+      options: [14, 16, 12].flatMap((x) => range(0.3, 2.4, 0.3).map((r) => [...walk(x), ...pullCrate(0, r)])),
+      ok: (g) => g.crates[0]!.y < 6,
+    },
+    { name: "push it onto the plate", options: [pushCrate(0, 11.5)], ok: (g) => g.plates[0]! },
+    {
+      name: "winch through the hatch onto the rotten beam",
+      options: [1, 0, -1].flatMap((drift) =>
+        zips(
+          [9, 8, 10, 13, 16, 18],
+          [
+            [13.5, 14.1],
+            [14.5, 14.1],
+          ],
+          [1, 0, -1],
+          range(0.1, 1, 0.05),
+          drift,
+        ),
+      ),
+      ok: at(12.5, 15.5, 14.9),
+    },
+    {
+      name: "winch off the crumbling beam to the shelf",
+      options: zips(
+        null,
+        [
+          [12.5, 21.1],
+          [13.5, 21.1],
+        ],
+        [0, -1],
+        range(0.05, 0.8, 0.05),
+        -1,
+      ),
+      ok: at(1, 8, 24),
+    },
+    { name: "walk out", options: [walk(3.5)] },
+  ],
+
+  Belfry: [
+    {
+      name: "swing over the pit",
+      options: swingsFrom(
+        [5.6, 4.5],
+        range(9.5, 12.5, 1).map((x) => [x, 10.1]),
+        1,
+        range(0, 1.4, 0.2),
+        range(0.3, 2.6, 0.1),
+      ),
+      ok: at(16, 25, 4.9),
+    },
+    {
+      name: "shoot the rune to open the hatch",
+      options: range(17.5, 23.5, 2).map((x) => [...walk(x), ...shootTarget(24.5, 13.5)]),
+      ok: (g) => g.toggles[0]!,
+    },
+    {
+      name: "winch through the hatch onto the rotten beam",
+      options: [1, 0, -1].flatMap((drift) =>
+        zips(
+          [16.6, 17.5, 19, 21],
+          [
+            [14.5, 18.1],
+            [15.5, 18.1],
+          ],
+          [0, -1, 1],
+          range(0.1, 1, 0.05),
+          drift,
+        ),
+      ),
+      ok: at(13.5, 16.5, 18.9),
+    },
+    {
+      name: "winch off the crumbling beam to the belfry",
+      options: zips(
+        null,
+        [
+          [12.5, 25.1],
+          [13.5, 25.1],
+        ],
+        [0, -1],
+        range(0.05, 0.8, 0.05),
+        -1,
+      ),
+      ok: at(1, 8, 28),
+    },
+    { name: "walk out", options: [walk(3.5)] },
   ],
 };

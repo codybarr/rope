@@ -63,6 +63,13 @@ export class Sfx {
       case "stick":
         this.tone(e.crate ? 160 : 120, 0.16, "sine", 0.6, 70);
         this.noise(0.06, 0.4, 900, 1.5);
+        // The winch ratchets as it hauls.
+        if (e.kind === "winch")
+          for (let i = 0; i < 7; i++) this.noise(0.025, 0.22, 2200 + i * 120, 4, 0.05 + i * 0.045);
+        break;
+      case "swap":
+        this.tone(e.kind === "winch" ? 700 : 520, 0.06, "square", 0.08, e.kind === "winch" ? 900 : 400);
+        this.noise(0.04, 0.2, 1800, 3, 0.03);
         break;
       case "clank":
         this.tone(1300, 0.09, "square", 0.12, 900);
